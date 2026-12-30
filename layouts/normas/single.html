@@ -6,6 +6,7 @@
     <ul id="doc-toc"></ul>
   </aside>
   <div class="doc-paper">
+    {{ if not (findRE "<h1" .Content) }}<h1>{{ .Title }}</h1>{{ end }}
     {{ .Content }}
     {{ with .Params.pdf_url }}
     <p style="margin-top:24px;font-size:13px;color:#A4A194"><a href="{{ . }}" target="_blank" rel="noopener" style="color:#505650;font-weight:700">Documento original (PDF) ↗</a></p>

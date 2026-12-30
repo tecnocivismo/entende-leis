@@ -115,7 +115,7 @@
 
     <h2 id="texto-integral" style="font-family:Inter,sans-serif;font-size:18px;font-weight:800;margin:0 0 12px">Texto integral</h2>
     {{ if .Content }}
-      {{ .Content }}
+    {{ .Content | replace "<h1" "<h2" | replace "</h1>" "</h2>" | safeHTML }}
     {{ else }}
       <p style="color:#A4A194">
         O texto desta proposição ainda não está disponível no acervo digital.

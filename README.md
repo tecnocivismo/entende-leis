@@ -140,15 +140,18 @@ python3 gen.py
 hugo server --minify
 ```
 
-Para executar as regressões de segurança da busca e dos links derivados de dados:
+Para gerar o site e executar as regressões de segurança e o smoke estrutural (sem rodar `gen.py` ou modificar dados):
 
 ```bash
-node --test tests/security.test.cjs
+hugo --minify
+node --test tests/security.test.cjs tests/smoke-site.cjs
 ```
+
+O smoke testa todos os HTML gerados: um `<title>` não vazio, um `<main>` e um `<h1>` por página. Ementas repetidas são aceitas somente em páginas distintas de normas ou proposições, pois atos diferentes podem ter títulos iguais; o layout mantém um H1 e rebaixa o H1 embutido no texto legal para H2. O workflow `.github/workflows/quality.yml` roda build e testes em pushes e pull requests.
 
 O `gen.py` reescreve as páginas geradas em `content/`, os JSONs em `data/` e as cópias públicas em `static/dados/`. Rode-o sempre que o banco mudar.
 
-Para gerar apenas o site, sem regenerar o banco:
+Para gerar apenas o site, sem regenerar o banco (o comando acima já faz isso):
 
 ```bash
 hugo --minify
