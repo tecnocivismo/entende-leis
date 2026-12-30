@@ -68,6 +68,7 @@
   </div>
 </div>
 
+<script src="/js/leis-search.js"></script>
 <script>
 (function(){
   var rows = Array.prototype.slice.call(document.querySelectorAll('.filtro-row'));
@@ -116,7 +117,7 @@
   var timer=null;
   input.addEventListener('input', function(){
     var q=input.value.trim();
-    box.innerHTML='';
+    LeisSearch.renderResults(box, [], document);
     if(q.length<2){ if(status) status.textContent='Digite pelo menos 2 caracteres.'; return; }
     if(status) status.textContent='Buscando...';
     clearTimeout(timer);
@@ -126,14 +127,7 @@
         .then(function(d){
           var res=d.itens||[];
           if(status) status.textContent=res.length+' resultado(s)';
-          res.forEach(function(p){
-            var a=document.createElement('a');
-            a.href='/normas/'+p.norma_slug+'/#'+p.anchor;
-            a.style.display='block'; a.style.padding='10px 12px'; a.style.border='2px solid #EAE6DF'; a.style.background='#1C1C1A'; a.style.color='#EAE6DF'; a.style.textDecoration='none';
-            var snip=(p.texto||'').slice(0,180);
-            a.innerHTML='<strong>'+p.norma_numero+' — '+(p.rotulo||'')+' '+(p.identificador||'')+'</strong><br><span style="font-size:14px;color:#A4A194">'+snip+(snip.length>=180?'…':'')+'</span>';
-            box.appendChild(a);
-          });
+          LeisSearch.renderResults(box, res, document);
         })
         .catch(function(){ if(status) status.textContent='Não foi possível buscar.'; });
     }, 250);

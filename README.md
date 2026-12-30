@@ -49,6 +49,10 @@
 
 Snapshot publicado em **01/12/2026**:
 
+Os números abaixo descrevem os arquivos estáticos versionados. A busca online usa
+`/api/busca` e o binding D1 do Cloudflare Pages; antes de comparar totais ou atualizar
+indicadores, reconcilie o snapshot SQLite/JSON com o D1, sem presumir sincronização automática.
+
 | Indicador | Total |
 | --- | ---: |
 | Normas | 109 |
@@ -76,15 +80,18 @@ flowchart LR
     E --> F[Markdown + JSON]
     F --> G[Hugo]
     G --> H[Cloudflare Pages]
+    H --> K[Pages Functions /api]
+    K --> L[(D1 pinheiro-dados)]
     E --> I[Links dos PDFs]
     I --> J[Cloudflare R2]
 ```
 
 1. O banco SQLite reúne normas, dispositivos, proposições, autores, sessões, presenças, votações e votos.
-2. O `gen.py` lê o banco e gera as páginas Markdown, os JSONs públicos e os índices de busca.
+2. O `gen.py` lê o banco SQLite versionado e gera as páginas Markdown e os JSONs públicos do snapshot.
 3. O Hugo transforma esse conteúdo no site estático.
-4. O Cloudflare Pages executa o build configurado para o repositório e publica o site.
-5. Os PDFs ficam no Cloudflare R2 e são referenciados por URL pública; não entram no build nem no Git.
+4. O Cloudflare Pages publica o site estático e executa Pages Functions para consultas que usam o binding D1 `pinheiro-dados`.
+5. A busca de dispositivos usa `/api/busca`; o conteúdo textual retornado é inserido como texto, e não interpretado como HTML.
+6. Os PDFs ficam no Cloudflare R2 e são referenciados por URL pública; não entram no build nem no Git.
 
 ## Estrutura do repositório
 
@@ -123,7 +130,7 @@ Os PDFs **não** ficam no repositório. O acervo está no R2:
 
 ## Rodando localmente
 
-Requisitos: **Python 3.12+** e **Hugo Extended 0.154.5+**.
+Requisitos: **Python 3.12+**, **Hugo Extended 0.154.5+** e **Node.js** para os testes de regressão.
 
 ```bash
 export LEIS_BASE="$PWD"
@@ -131,6 +138,12 @@ export LEIS_DB="$PWD/db/legislacao_pinheiro.db"
 
 python3 gen.py
 hugo server --minify
+```
+
+Para executar as regressões de segurança da busca e dos links derivados de dados:
+
+```bash
+node --test tests/security.test.cjs
 ```
 
 O `gen.py` reescreve as páginas geradas em `content/`, os JSONs em `data/` e as cópias públicas em `static/dados/`. Rode-o sempre que o banco mudar.
@@ -143,9 +156,13 @@ hugo --minify
 
 ## Publicação
 
-O repositório está conectado ao Cloudflare Pages; a publicação é iniciada a cada push
-na `main`. O projeto `leis-pinheiro` publica em
-<https://leis.tecnocivismo.com.br/>. O site não usa Git LFS nem depende do VPS.
+O repositório está conectado ao Cloudflare Pages; conforme a configuração do projeto,
+alterações que chegam à `main` podem iniciar a publicação em
+<https://leis.tecnocivismo.com.br/>. Trabalhe em uma branch, rode testes e build, revise
+o diff e abra um pull request; não use push direto à `main` como fluxo de manutenção.
+O Pages também executa as funções em `functions/api/`, que usam o D1 compartilhado.
+O site não usa Git LFS nem depende do VPS. Veja [Como atualizar](docs/COMO-ATUALIZAR.md)
+e [Arquitetura](docs/ARQUITETURA.md) antes de alterar dados, bindings ou publicação.
 
 ## Fontes e método
 

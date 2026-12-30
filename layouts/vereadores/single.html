@@ -211,6 +211,7 @@
   <p style="margin-top:32px"><a href="/vereadores/">← Ver todos os vereadores</a> · <a href="/proposicoes/">Ver todas as proposições</a>{{ with $autor.fonte_url }} · <a href="{{ . }}" target="_blank" rel="noopener">Fonte no TSE</a>{{ end }}</p>
 </div>
 
+<script src="/js/leis-search.js"></script>
 <script>
 (function(){
   var box = document.getElementById('autor-props');
@@ -226,7 +227,7 @@
     var r = el('div','plist-row prop-row');
     var c1 = el('div');
     var a = el('a','plist-id', p.identificacao || ('Proposição ' + p.id));
-    a.href = p.slug ? '/proposicoes/' + p.slug + '/' : '/proposicoes/?q=' + encodeURIComponent(p.identificacao || '');
+    a.href = LeisSearch.localHref('/proposicoes/', p.slug) || '/proposicoes/?q=' + encodeURIComponent(p.identificacao || '');
     c1.appendChild(a);
     c1.appendChild(el('span','plist-sub', (p.especie_rotulo || p.tipo || '') + ' · ' + (p.ano_label || '—')));
     if(p.classe_curta){
@@ -238,7 +239,8 @@
     c2.appendChild(el('span','clamp2', p.ementa_limpa || p.ementa_curta || ''));
     var c3 = el('div');
     c3.appendChild(el('span','badge-sit ' + (p.situacao_classe || 'off'), p.situacao_label || 'Não informada'));
-    if(p.pdf_url){ var pd = el('div'); pd.appendChild(el('a','plist-sub', 'PDF ↗')); pd.firstChild.href = p.pdf_url; pd.firstChild.target = '_blank'; pd.firstChild.rel='noopener'; pd.firstChild.style.color='#A4A194'; pd.firstChild.style.fontWeight='700'; c3.appendChild(pd); }
+    var pdfHref = LeisSearch.pdfHref(p.pdf_url);
+    if(pdfHref){ var pd = el('div'); pd.appendChild(el('a','plist-sub', 'PDF ↗')); pd.firstChild.href = pdfHref; pd.firstChild.target = '_blank'; pd.firstChild.rel='noopener'; pd.firstChild.style.color='#A4A194'; pd.firstChild.style.fontWeight='700'; c3.appendChild(pd); }
     [c1,c2,c3].forEach(function(x){ r.appendChild(x); });
     return r;
   }

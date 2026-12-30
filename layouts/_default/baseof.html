@@ -215,6 +215,9 @@ input.search,.profile-btn,.chip,.filter-grid select,.filter-grid input,.share a,
 .profile-hero,.content hr,.table,.rowhead{border-color:#3A3A36}
 .callout{border-color:#3A3A36}
 :focus-visible{outline:2px solid #EAE6DF;outline-offset:3px}
+.skip-link{position:absolute;top:12px;left:16px;z-index:1000;padding:12px 16px;background:#EAE6DF;color:#1C1C1A;transform:translateY(-200%);transition:transform .15s ease-in-out}
+.skip-link:focus-visible{transform:translateY(0);outline:3px solid #A4A194;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.skip-link{transition:none}}
 @media(max-width:820px){
   .plist{--cols:1fr}.plist-head{display:none}.plist-row{grid-template-columns:1fr;gap:8px}
   .pagehead{padding:38px 20px 18px}.pagehead h1{font-size:36px}
@@ -308,8 +311,9 @@ body.doc-mode .doc-sidebar .toc-empty{color:#A4A194;font-style:italic;font-size:
 </style>
 </head>
 <body{{ if or (and (eq .Section "normas") (not .IsSection)) (and (eq .Section "proposicoes") (not .IsSection)) }} class="doc-mode"{{ end }}>
+<a class="skip-link" href="#main-content">Pular para o conteúdo principal</a>
 {{ partial "header.html" . }}
-<main>
+<main id="main-content">
 {{ block "main" . }}{{ end }}
 </main>
 {{ partial "footer.html" . }}

@@ -4,7 +4,7 @@
 
 - Python 3.12+
 - Hugo Extended 0.154.5+
-- Acesso ao repositório `sivaldodavi/leis`
+- Acesso ao repositório `tecnocivismo/entende-leis`
 - Acesso ao bucket R2 `pinheiro-dados` (para novos PDFs)
 
 ## 1. Atualizar o banco
@@ -76,20 +76,23 @@ PDF_BASE = "https://pub-3eda2201bb394590866d3cf4542e982c.r2.dev/documentos"
 
 Se o domínio público do R2 mudar, atualize essa constante e rode o `gen.py` novamente. Os relatórios usam a base `.../relatorios/` e não são gerados pelo `gen.py`.
 
-## 5. Publicar
+## 5. Preparar uma alteração revisável
 
 ```bash
-git add -A
-git commit -m "Atualiza dados e acervo"
-git push origin main
+git switch -c manutencao/descricao-curta
+git status --short
+git diff --check
+node --test tests/security.test.cjs
+hugo --minify
 ```
 
-O Cloudflare Pages recebe o push na `main`, executa o build configurado para o projeto
-e publica o site.
+Revise o diff, confirme que nenhum PDF, segredo ou arquivo de saída inesperado foi incluído e abra um pull request. Não faça push direto à `main`. A configuração atual do Cloudflare Pages pode publicar automaticamente alterações integradas à branch de produção; valide isso no painel antes de aprovar o merge. O projeto Cloudflare ainda pode aparecer com o nome legado `leis-pinheiro`.
 
 ## 6. Validar
 
 ```bash
+node --test tests/security.test.cjs
+hugo --minify
 curl -I https://leis.tecnocivismo.com.br/
 curl -I https://leis.tecnocivismo.com.br/proposicoes/moc-059-2026/
 curl -I https://leis.tecnocivismo.com.br/dados/camara.json
@@ -100,18 +103,19 @@ Confira também:
 - uma página de norma com PDF;
 - uma sessão com votação;
 - um perfil de vereador;
-- o deployment mais recente no projeto **Cloudflare Pages → leis-pinheiro**.
+- o deployment mais recente no projeto **Cloudflare Pages → leis-pinheiro** e a versão exibida no domínio público.
 
 ## 7. Reverter
 
-Se o build falhar:
+Se uma alteração ainda estiver em branch, descarte-a ou corrija-a antes de abrir/atualizar o pull request. Se uma alteração já tiver sido integrada e publicada, reverta-a por um novo pull request revisado; não faça rollback por push direto à `main`.
 
 ```bash
-git revert HEAD
-git push origin main
+git switch -c revert/descricao-da-alteracao
+git revert <commit-integrado>
+git diff --check
 ```
 
-Se o problema for só de dados, restaure o banco do backup e rode o `gen.py` novamente.
+Se o problema for só de dados, restaure o banco do backup numa branch, rode o `gen.py` e revise o diff antes de solicitar qualquer merge.
 
 ## Regras
 
@@ -121,3 +125,4 @@ Se o problema for só de dados, restaure o banco do backup e rode o `gen.py` nov
 - Não altere `content/` gerado à mão sem ajustar o `gen.py`.
 - Mantenha `observacao` atualizada.
 - Confira a fonte oficial antes de publicar correções factuais.
+- Não altere o D1 de produção por este repositório sem backup/restauração testados, migração revisada e autorização explícita.

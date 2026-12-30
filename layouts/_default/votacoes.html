@@ -36,6 +36,7 @@
   <div id="votacao-detalhe" class="panel" style="display:none;margin-top:18px"></div>
 </div>
 
+<script src="/js/leis-search.js"></script>
 <script>
 (function(){
   var lista = document.getElementById('votacoes-lista');
@@ -71,16 +72,18 @@
     }
     var links = el('p');
     links.style.margin = '10px 0 0';
-    if(v.proposicao_slug){
+    var proposicaoHref = LeisSearch.localHref('/proposicoes/', v.proposicao_slug);
+    var sessaoHref = LeisSearch.localHref('/sessoes/', v.sessao_slug);
+    if(proposicaoHref){
       var a = el('a', null, 'Ver a proposição →');
-      a.href = '/proposicoes/' + v.proposicao_slug + '/';
+      a.href = proposicaoHref;
       a.style.fontWeight = '700';
       links.appendChild(a);
     }
-    if(v.sessao_slug){
-      if(v.proposicao_slug) links.appendChild(document.createTextNode(' · '));
+    if(sessaoHref){
+      if(proposicaoHref) links.appendChild(document.createTextNode(' · '));
       var s = el('a', null, 'Ver a sessão →');
-      s.href = '/sessoes/' + v.sessao_slug + '/';
+      s.href = sessaoHref;
       s.style.fontWeight = '700';
       links.appendChild(s);
     }
@@ -91,9 +94,10 @@
     var r = el('div','plist-row votacao-row');
     r.appendChild(el('div','small', dataBR(v.data)));
     var c = el('div');
-    if(v.proposicao_slug){
+    var proposicaoHref = LeisSearch.localHref('/proposicoes/', v.proposicao_slug);
+    if(proposicaoHref){
       var a = el('a','plist-id', v.materia);
-      a.href = '/proposicoes/' + v.proposicao_slug + '/';
+      a.href = proposicaoHref;
       c.appendChild(a);
     } else {
       c.appendChild(el('span','plist-id', v.materia));
@@ -140,8 +144,8 @@
       if(v.resultado) resultados[v.resultado] = true;
       (v.nominal||[]).forEach(function(x){ vereadores[x.nome] = true; });
     });
-    Object.keys(resultados).sort().forEach(function(r){ fre.insertAdjacentHTML('beforeend','<option>'+r+'</option>'); });
-    Object.keys(vereadores).sort().forEach(function(v){ fver.insertAdjacentHTML('beforeend','<option>'+v+'</option>'); });
+    LeisSearch.appendOptions(fre, Object.keys(resultados).sort(), document);
+    LeisSearch.appendOptions(fver, Object.keys(vereadores).sort(), document);
     [fre, fver, busca].forEach(function(x){ x.addEventListener('input', apply); x.addEventListener('change', apply); });
     apply();
   }).catch(function(){

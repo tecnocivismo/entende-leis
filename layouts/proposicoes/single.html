@@ -20,7 +20,7 @@
       <li><a href="#tramitacao">Tramitação</a></li>
     </ul>
   </aside>
-  <main class="doc-paper">
+  <div class="doc-paper">
     <p class="doc-tipo">{{ .Params.tipo_label }}{{ with .Params.ano }} · {{ . }}{{ end }}</p>
     <h1 class="doc-titulo">{{ .Title }}</h1>
     <p class="doc-subtitulo">{{ with .Params.situacao_label }}{{ . }}{{ else }}Situação não informada{{ end }}{{ with .Params.data }} · {{ . }}{{ end }}</p>
@@ -136,6 +136,6 @@
     </details>
 
     <p style="margin-top:24px;font-size:13px;color:#A4A194"><a href="/proposicoes/" style="color:#505650;font-weight:700">← Todas as proposições</a></p>
-  </main>
+  </div>
 </div>
 {{ end }}

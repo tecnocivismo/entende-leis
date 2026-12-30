@@ -71,6 +71,7 @@
   </div>
 </div>
 
+<script src="/js/leis-search.js"></script>
 <script>
 (function(){
   var rows = Array.prototype.slice.call(document.querySelectorAll('.sessao-row'));
@@ -91,8 +92,8 @@
     if(a) anos[a] = 1;
     (r.getAttribute('data-presentes')||'').split(',').forEach(function(v){ if(v) vers[v]=1; });
   });
-  Object.keys(tipos).sort().forEach(function(t){ ftipo.insertAdjacentHTML('beforeend', '<option>'+t+'</option>'); });
-  Object.keys(anos).sort().reverse().forEach(function(a){ fano.insertAdjacentHTML('beforeend', '<option>'+a+'</option>'); });
+  LeisSearch.appendOptions(ftipo, Object.keys(tipos).sort(), document);
+  LeisSearch.appendOptions(fano, Object.keys(anos).sort().reverse(), document);
   // populate resultado select from data-resultados
   var resSet = {};
   rows.forEach(function(r){ (r.getAttribute('data-resultados')||'').split(',').forEach(function(v){ if(v) resSet[v]=1; }); });

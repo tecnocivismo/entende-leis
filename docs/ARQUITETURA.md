@@ -2,7 +2,7 @@
 
 ## Visão geral
 
-O projeto é um site estático gerado a partir de um banco SQLite. Não há backend em produção: o Cloudflare Pages serve HTML, CSS, imagens e JSONs estáticos; os PDFs são servidos pelo Cloudflare R2.
+O projeto combina páginas estáticas geradas a partir de um banco SQLite versionado com endpoints serverless do Cloudflare Pages. O Pages serve HTML, CSS, imagens e JSONs estáticos, e executa as funções em `functions/api/` para consultas que leem o D1 compartilhado. Não há servidor persistente. Os PDFs são servidos pelo Cloudflare R2.
 
 ```mermaid
 flowchart TB
@@ -23,6 +23,8 @@ flowchart TB
     H --> I
     I --> J[public/]
     J --> K[Cloudflare Pages]
+    K --> N[Pages Functions /api]
+    N --> O[(D1 pinheiro-dados)]
     E --> L[URLs dos PDFs]
     L --> M[Cloudflare R2]
 ```
@@ -55,9 +57,21 @@ flowchart TB
    - `data/*.json`
    - `static/dados/*.json`
 5. O Hugo lê `content/`, `data/`, `layouts/` e `static/` e gera `public/`.
-6. O Cloudflare Pages publica `public/` a partir da branch `main`.
+6. O Cloudflare Pages serve `public/` e as funções em `functions/api/`; o binding `DB` conecta as rotas de API ao D1 `pinheiro-dados`.
 
 O `gen.py` é idempotente: pode ser executado novamente sobre o mesmo banco. Páginas geradas são recriadas; páginas editoriais não são apagadas.
+
+## API e busca
+
+As funções do Pages oferecem endpoints para busca e consultas legislativas. Em particular, `/api/busca` lê as tabelas `dispositivo_partes`, `dispositivos` e `normas` por meio do binding D1 `DB`; a consulta limita a busca a 100 caracteres, usa parâmetros SQL vinculados e retorna JSON. O limite padrão é 60 resultados, com teto comum de 200 definido em `functions/api/_lib.js`.
+
+O navegador monta os resultados de busca com nós DOM e `textContent`, não interpreta os campos retornados como HTML e só cria rotas internas a partir de slugs alfanuméricos, hífen ou sublinhado. Links de PDF criados no perfil de vereador só são exibidos quando usam HTTPS, o host público R2 esperado e os caminhos `/documentos/` ou `/relatorios/`. Esses controles não substituem a validação da origem dos dados.
+
+## Acessibilidade e navegação
+
+O layout global (`layouts/_default/baseof.html`) fornece o link “Pular para o conteúdo principal” antes do cabeçalho, apontando para o landmark único `<main id="main-content">`. As páginas de normas e proposições usam `<div class="doc-paper">` apenas como contêiner visual, evitando aninhar outro `<main>`. O indicador global `:focus-visible` permanece visível; o skip-link aparece no foco de teclado e sua transição é removida quando `prefers-reduced-motion: reduce` está ativo. Os breakpoints existentes foram preservados.
+
+Verificação local desta alteração: Node `7/7`; Hugo `0.154.5+extended` compilou 2.343 páginas; smoke test do HTML gerado conferiu 2.337 arquivos e encontrou exatamente um `<main>` em cada um. Não foi feita validação manual com leitor de tela/teclado nem publicação.
 
 ## Modelo de dados
 
@@ -108,9 +122,10 @@ https://pub-3eda2201bb394590866d3cf4542e982c.r2.dev/relatorios/relatorio_N.pdf
 
 Desde a migração de dezembro de 2026, o texto integral não fica mais no SQLite. Ele é exportado em arquivos HTML separados em `textos/normas/<slug>.html` e `textos/proposicoes/<slug>.html` pelos scripts `scripts/exportar_textos_html.py` (exportação a partir do banco) e `scripts/limpar_textos_db.py` (limpeza do banco, com backup em `db/*.pre-texto`).
 
-- O `gen.py` lê esses HTMLs e os inclui nas páginas do site e no índice `/dados/busca.json`.
+- O `gen.py` lê esses HTMLs e os inclui nas páginas do site.
 - O SQLite mantém metadados, relações, situação, referências e as classificações (tema, objeto, local, classe) usadas pela página e pelas estatísticas.
-- A busca continua funcionando pelo `/dados/busca.json`, sem texto integral nos JSONs publicados além do índice de trechos.
+- A busca online usa `/api/busca`, uma Cloudflare Pages Function que consulta `dispositivo_partes`, `dispositivos` e `normas` no D1 pelo binding `DB`; ela substitui a leitura do antigo `/dados/busca.json` de 1,6 MB.
+- O SQLite versionado e o D1 operacional são fontes separadas; não presuma sincronização automática. Reconcilie período, totais e conteúdo antes de atualizar dados ou indicadores.
 - Transcrições pendentes de revisão (ex.: Plano Diretor) ficam em `textos/revisao/` e não entram no site.
 
 ## Build e publicação
@@ -124,12 +139,20 @@ checkout do build.
 - **Banco único**: o site usa um só SQLite, inclusive para sessões e votações.
 - **PDF fora do Git**: o repositório guarda apenas dados e código; o acervo documental fica no R2.
 - **Sem LFS**: não há dependência de Git LFS no build.
-- **Sem backend**: todos os filtros e páginas de votações são resolvidos no navegador a partir dos JSONs estáticos.
+- **Sem servidor persistente**: páginas e filtros locais são estáticos, enquanto consultas que dependem de D1 rodam como Cloudflare Pages Functions.
 - **Rastreabilidade**: decisões da migração e pendências ficam em `docs/audit/*.json` (exportados de `observacao`, `excecao`, `normalizacao_log`), em vez de comentários soltos no código.
 
 ## Limites operacionais
 
-- O build depende do banco versionado; mudanças no banco exigem novo commit.
+- A geração local depende do banco SQLite versionado; a API online depende do D1 ligado ao Pages. Atualizar um deles não atualiza automaticamente o outro.
 - O site não consulta a Câmara em tempo real.
 - PDFs no R2 são públicos; a disponibilidade depende da configuração do bucket e da URL pública.
 - A base é um recorte temporal e não substitui a publicação oficial.
+
+## Reconciliação do D1 compartilhado (30/12/2026)
+
+O binding `DB` local aponta ao D1 `pinheiro-dados`; a leitura de metadados confirma que o UUID configurado corresponde ao banco live `production`, compartilhado com Mapa e com o binding `MAPA_DB` do Worker `pinheiro-respostas-api`. O detalhe do banco e a consulta somente ao catálogo SQLite reportaram 54 tabelas; o endpoint de listagem resumida devolveu `num_tables=0`, divergência registrada como anomalia do resumo. As consultas de catálogo e quatro `SELECT` agregados reportaram `changed_db=false` e `rows_written=0`; nenhum ID, texto ou registro individual foi retornado. Os vínculos do Mapa consultados estavam vazios e a chave composta de `materia` não apresentou grupo duplicado; outras comparações de entidades não foram feitas.
+
+O SQLite local usado por `gen.py` e o D1 de runtime são fontes separadas, sem sincronização automática demonstrada. Não foi encontrado arquivo SQL de migrations/DDL no clone de Entende Lei para comparar integralmente o schema live. Não presumir equivalência entre as duas bases nem executar migrations/DDL no banco compartilhado sem baseline versionada, backup verificável, restauração testada e aprovação. O D1 permanece compartilhado enquanto as referências numéricas Leis–Mapa não forem substituídas por uma chave estável/crosswalk revisada.
+
+O relatório de reconciliação, incluindo R2, Worker, Projects Pages e pendências, está no repositório do Portal em `docs/dados-e-infraestrutura-compartilhada.md`. A inspeção foi somente leitura; não houve escrita, deploy, backup ou alteração de configuração.
