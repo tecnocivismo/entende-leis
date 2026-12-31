@@ -1,18 +1,20 @@
 {{ define "main" }}
 {{ $normas := where .Site.RegularPages "Section" "normas" }}
+{{ $todas := .Site.Data.legislacao.normas }}
 {{ $props := .Site.Data.proposicoes }}
 {{ $autores := .Site.Data.autores }}
 {{ $camara := .Site.Data.camara }}
-{{ $vigente := where $normas "Params.situacao" "vigente" }}
-{{ $verificar := where $normas "Params.situacao" "a_verificar" }}
-{{ $expirado := where $normas "Params.situacao" "prazo_expirado" }}
-{{ $outros := sub (len $normas) (add (len $vigente) (add (len $verificar) (len $expirado))) }}
+{{ $vigente := where $todas "situacao" "vigente" }}
+{{ $verificar := where $todas "situacao" "a_verificar" }}
+{{ $expirado := where $todas "situacao" "prazo_expirado" }}
+{{ $outros := sub (len $todas) (add (len $vigente) (add (len $verificar) (len $expirado))) }}
 {{ $aprovadas := len (where $props "situacao" "Proposição aprovada") }}
 <div style="background:#1C1C1A">
-  <section style="padding:72px 48px 32px; max-width:1100px">
+  <section class="home-hero">
     <p class="eyebrow">Câmara Municipal de Pinheiro, MA</p>
     <h1 class="hero">As leis de Pinheiro, em linguagem simples.</h1>
     <p class="lead">Veja o que está em vigor, o que está sendo discutido na Câmara e quem propôs cada coisa — só do município de Pinheiro.</p>
+    {{ with $camara.ultima_coleta }}<p class="eyebrow" style="margin:0 0 18px">Última coleta dos dados: {{ substr . 8 2 }}/{{ substr . 5 2 }}/{{ substr . 0 4 }}</p>{{ end }}
     <form action="/normas/" method="get" style="display:flex;gap:12px;flex-wrap:wrap">
       <label for="busca" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Buscar lei</label>
       <input id="busca" name="q" type="search" placeholder="Busque por assunto, número ou palavra-chave" class="search">
@@ -20,10 +22,10 @@
     </form>
   </section>
 
-  <section style="padding:0 48px 16px">
+  <section class="home-stats">
     <div class="grid grid-4">
       <a class="card" href="/normas/">
-        <p style="margin:0;font-size:34px;font-weight:800;color:#A4A194">{{ len $normas }}</p>
+        <p style="margin:0;font-size:34px;font-weight:800;color:#A4A194">{{ len $todas }}</p>
         <p style="margin:0;font-size:15px;color:#A4A194">normas cadastradas</p>
       </a>
       <a class="card" href="/proposicoes/">
@@ -39,10 +41,10 @@
         <p style="margin:0;font-size:15px;color:#A4A194">proposições aprovadas</p>
       </a>
     </div>
-    <p style="margin:16px 0 0;font-size:14px"><a href="/estatisticas/" style="font-weight:700">Estatísticas e cruzamentos →</a> · <a href="/como-ler/" style="font-weight:700">Como ler uma lei →</a></p>
+    <p style="margin:16px 0 0;font-size:14px"><a href="/normas/ano/" style="font-weight:700">Normas por ano →</a> · <a href="/normas/tipo/" style="font-weight:700">Normas por tipo →</a> · <a href="/estatisticas/" style="font-weight:700">Estatísticas →</a> · <a href="/como-ler/" style="font-weight:700">Como ler uma lei →</a></p>
   </section>
 
-  <section style="padding:24px 48px 16px">
+  <section class="home-meter">
     <h2 style="margin:0 0 16px;font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#A4A194">Medidor de situação</h2>
     <div class="meter">
       <div style="flex:{{ len $vigente }};background:#EAE6DF"></div>
@@ -59,8 +61,31 @@
   </section>
 
   <section class="section">
+    <h2>O que a Câmara decidiu na última sessão</h2>
+    {{ if $camara.ultimas_sessoes }}
+    {{ $us := index $camara.ultimas_sessoes 0 }}
+    <p class="sub">Sessão {{ $us.tipo }} {{ $us.numero }}/{{ substr $us.data 0 4 }}, de {{ substr $us.data 8 2 }}/{{ substr $us.data 5 2 }}/{{ substr $us.data 0 4 }} · <a href="/sessoes/{{ $us.slug }}/" style="font-weight:700">ver sessão completa →</a></p>
+    {{ $decisoes := $camara.decisoes_ultima_sessao }}
+    {{ if $decisoes }}
+    <div class="decisao-list">
+      {{ range $decisoes }}
+      <article class="decisao">
+        <p class="materia" style="margin:0">{{ if .proposicao_slug }}<a href="/proposicoes/{{ .proposicao_slug }}/">{{ .materia }}</a>{{ else }}{{ .materia }}{{ end }}</p>
+        <p class="placar" style="margin:0"><strong style="color:#EAE6DF">{{ .resultado }}</strong>{{ with .fase }} · {{ . }}{{ end }} · {{ .favor }} a favor · {{ .contra }} contra · {{ .abstencoes }} abstenções</p>
+      </article>
+      {{ end }}
+    </div>
+    {{ else }}
+    <p class="empty">A última sessão não teve votação registrada.</p>
+    {{ end }}
+    {{ else }}
+    <p class="empty">Nenhuma sessão registrada.</p>
+    {{ end }}
+  </section>
+
+  <section class="section">
     <h2>Leis cadastradas</h2>
-    <p class="sub">As normas mais recentes da base, com situação e ementa.</p>
+    <p class="sub">As normas mais recentes com página publicada, com situação e ementa.</p>
     <div class="grid grid-3">
       {{ range first 3 $normas }}
       <article class="card">
@@ -73,7 +98,7 @@
       </article>
       {{ end }}
     </div>
-    <p style="margin:20px 0 0"><a href="/normas/" style="font-weight:700">Ver todas as {{ len $normas }} normas →</a></p>
+    <p style="margin:20px 0 0"><a href="/normas/" style="font-weight:700">Ver todas as {{ len $todas }} normas →</a></p>
   </section>
 
   <section class="section">
@@ -109,7 +134,7 @@
     <p style="margin:20px 0 0"><a href="/sessoes/" style="font-weight:700">Ver todas as {{ $camara.resumo.sessoes }} sessões →</a> · <a href="/votacoes/" style="font-weight:700">Votações e votos nominais →</a></p>
   </section>
 
-  <section style="padding:40px 48px 72px">
+  <section class="home-callout">
     <div class="callout">
       <div>
         <p class="eyebrow" style="color:#1C1C1A">Guia rápido</p>
