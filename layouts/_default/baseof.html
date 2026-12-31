@@ -308,6 +308,67 @@ body.doc-mode .chip.active{background:#1C1C1A;color:#FFFFFF;border-color:#1C1C1A
 /* sumário toc gerado */
 body.doc-mode .doc-sidebar .toc-empty{color:#A4A194;font-style:italic;font-size:12px}
 @media(max-width:720px){body.doc-mode .doc-paper{padding:20px 16px}}
+/* home: blocos com padding próprio */
+.home-hero{padding:72px 48px 32px;max-width:1100px}
+.home-stats{padding:0 48px 16px}
+.home-meter{padding:24px 48px 16px}
+.home-callout{padding:40px 48px 72px}
+.notice{background:#242422;border:1px solid #ACA194;padding:12px 14px;font-size:14px;line-height:1.5;color:#EAE6DF;margin:0 0 18px}
+.notice a{font-weight:700;text-decoration:underline}
+.decisao-list{display:grid;gap:12px}
+.decisao{background:#242422;border:1px solid #3A3A36;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.decisao .materia{font-size:17px;font-weight:800}
+.decisao .placar{font-size:14px;color:#A4A194}
+/* responsividade geral no celular */
+@media(max-width:720px){
+  .home-hero{padding:40px 20px 24px}
+  .home-stats{padding:0 20px 16px}
+  .home-meter{padding:16px 20px}
+  .home-callout{padding:24px 20px 56px}
+  h1.hero{font-size:36px}
+  .lead{font-size:17px;margin-bottom:22px}
+  input.search{min-width:0;width:100%;padding:13px 14px;font-size:16px}
+  .grid-3,.grid-4,.data-grid,.photo-grid,.verb-grid,.filter-grid,.esp-grid,.mini-grid{grid-template-columns:1fr}
+  .stats-strip{grid-template-columns:1fr 1fr;gap:10px}
+  .stat{padding:12px 14px}
+  .stat .n{font-size:26px}
+  .profile-hero{grid-template-columns:1fr;gap:14px;padding:28px 0 20px}
+  .profile-name{font-size:30px}
+  .bar-row{grid-template-columns:minmax(90px,130px) minmax(0,1fr) 40px;gap:8px;font-size:13px}
+  .section{padding:28px 20px 12px}
+  .section h2{font-size:23px}
+  .section .sub{font-size:15px;margin-bottom:16px}
+  .section-line h2{font-size:22px}
+  .content{padding:28px 20px 56px}
+  .content h1{font-size:30px}
+  .content p{font-size:16px}
+  .pagehead{padding:32px 20px 16px}
+  .pagehead h1{font-size:32px}
+  .pagehead .lead{font-size:17px}
+  header.site,footer.site{padding-left:20px;padding-right:20px}
+  .callout{padding:20px}
+  .callout h2{font-size:24px}
+  .texto-legal{padding:20px 16px;margin:16px 0}
+  .texto-legal p,.texto-legal .texto-paragrafo{font-size:16px;line-height:1.7;text-align:left}
+  .texto-legal .texto-ementa{font-size:20px}
+  .content-documento{padding:20px 16px 56px;gap:18px}
+  body.doc-mode .content-documento{padding:14px 12px 48px;display:block}
+  body.doc-mode .doc-sidebar{position:static;max-height:none;margin:0 0 16px}
+  body.doc-mode .doc-paper{padding:20px 14px;border-radius:0}
+  body.doc-mode .texto-legal,body.doc-mode .doc-corpo p{font-size:16px;line-height:1.7;text-align:left;text-indent:0}
+  body.doc-mode .texto-paragrafo:has(.dispositivo-rotulo-sub){padding-left:0;text-indent:0}
+  .doc-back{position:static;display:inline-block;margin:14px 0 0 14px;background:#FFFFFF;color:#1C1C1A}
+  .plist{--cols:1fr !important}
+  .plist-head{display:none}
+  .plist-row{grid-template-columns:1fr;gap:6px}
+  .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table.table{min-width:620px}
+  .mandato .top{align-items:flex-start}
+  [style*="padding:0 48px"],[style*="padding:72px 48px"],[style*="padding:52px 48px"],[style*="padding:16px 48px"]{padding-left:20px !important;padding-right:20px !important}
+  .toolbar{padding:12px}
+  .share a,.share button{padding:8px 10px;font-size:12px}
+}
+@media(max-width:480px){.stats-strip{grid-template-columns:1fr}}
 </style>
 </head>
 <body{{ if or (and (eq .Section "normas") (not .IsSection)) (and (eq .Section "proposicoes") (not .IsSection)) }} class="doc-mode"{{ end }}>
