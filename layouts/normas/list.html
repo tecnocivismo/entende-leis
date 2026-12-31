@@ -35,7 +35,6 @@
       <button class="chip active" data-tipo="all">Todas <span class="count">{{ len $todas }}</span></button>
       {{ $tiposMap := dict }}
       {{ range $todas }}{{ if not (index $tiposMap .tipo) }}{{ $tiposMap = merge $tiposMap (dict .tipo .tipo_label) }}{{ end }}{{ end }}
-      {{ range $tipo := $tiposMap }}{{ end }}
       {{ range $tipoKey, $tipoLabel := $tiposMap }}
       {{ $n := 0 }}{{ range $todas }}{{ if eq .tipo $tipoKey }}{{ $n = add $n 1 }}{{ end }}{{ end }}
       <button class="chip" data-tipo="{{ $tipoKey }}">{{ $tipoLabel }} <span class="count">{{ $n }}</span></button>
