@@ -41,18 +41,31 @@
     <div class="stat dark"><span class="n">{{ $autor.stats.taxa_aprovacao }}%</span><span class="l">aprovação entre as com situação</span></div>
   </div>
 
-  {{ if $autor.presencas }}
+  {{ if or $autor.presencas $autor.votos_favor $autor.votos_contra $autor.abstencoes $autor.mesa }}
   <div class="data-grid">
     <section class="panel">
       <h3>Presença nas sessões</h3>
-      <p><strong>{{ $autor.presencas }}</strong> presenças registradas · <strong>{{ $autor.pct_presenca }}%</strong> das {{ .Site.Data.camara.resumo.sessoes }} sessões mapeadas.</p>
+      <p><strong>{{ $autor.presencas }}</strong> presenças registradas · <strong>{{ $autor.pct_presenca }}%</strong> das {{ .Site.Data.camara.resumo.sessoes_coletadas | default .Site.Data.camara.resumo.sessoes }} sessões mapeadas.</p>
       <p class="note">A presença vem dos relatórios de sessão da Câmara; sessões sem lista de presença não entram no cálculo.</p>
     </section>
     <section class="panel">
       <h3>Votos nominais</h3>
       <p><strong>{{ $autor.votos_favor }}</strong> a favor · <strong>{{ $autor.votos_contra }}</strong> contra · <strong>{{ $autor.abstencoes }}</strong> abstenções</p>
-      <p class="note">Contagem dos votos registrados nas votações nominais.</p>
+      <p class="note">Contagem dos votos registrados nas votações nominais; os chips de voto nas sessões e votações levam a este perfil.</p>
     </section>
+  </div>
+  {{ end }}
+
+  {{ if $autor.mesa }}
+  <div class="section-line">
+    <h2>Mesa diretora</h2>
+    <p>Cargos exercidos nas sessões registradas.</p>
+  </div>
+  <div class="panel">
+    <div class="chips" style="margin-top:0">
+      {{ range $autor.mesa }}<span class="chip">{{ .cargo }}: {{ .n }} {{ if eq .n 1 }}sessão{{ else }}sessões{{ end }}</span>{{ end }}
+    </div>
+    <p class="note">Dados de mesa diretora registrados nos relatórios de sessão da Câmara. Comissões não constam na base de dados.</p>
   </div>
   {{ end }}
 
