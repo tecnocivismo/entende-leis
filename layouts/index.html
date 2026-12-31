@@ -1,132 +1,100 @@
 {{ define "main" }}
 {{ $normas := where .Site.RegularPages "Section" "normas" }}
+{{ $normasRecentes := sort $normas "Params.data" "desc" }}
+{{ $sessoes := sort (where .Site.RegularPages "Section" "sessoes") "Params.data" "desc" }}
 {{ $props := .Site.Data.proposicoes }}
-{{ $autores := .Site.Data.autores }}
-{{ $camara := .Site.Data.camara }}
-{{ $vigente := where $normas "Params.situacao" "vigente" }}
-{{ $verificar := where $normas "Params.situacao" "a_verificar" }}
-{{ $expirado := where $normas "Params.situacao" "prazo_expirado" }}
-{{ $outros := sub (len $normas) (add (len $vigente) (add (len $verificar) (len $expirado))) }}
-{{ $aprovadas := len (where $props "situacao" "Proposição aprovada") }}
-<div style="background:#1C1C1A">
-  <section style="padding:72px 48px 32px; max-width:1100px">
+{{ $ultima := "" }}
+{{ if gt (len $sessoes) 0 }}{{ $ultima = (index $sessoes 0).Params.data }}{{ end }}
+<style>
+.home{padding-top:56px;padding-bottom:72px}
+.home-hero{max-width:860px}
+.home-meta{margin:0 0 24px;font-size:14px;color:#A4A194;font-variant-numeric:tabular-nums}
+.home-search{display:flex;gap:12px;flex-wrap:wrap;max-width:680px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.home-section{margin-top:48px}
+.home-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.home-head h2{margin:0;font-size:26px;font-weight:800;letter-spacing:-.01em}
+.home-head a{font-size:14px;font-weight:700;color:#A4A194}
+.home-head a:hover{color:#EAE6DF}
+.home-card{background:#242422;border:1px solid #3A3A36;padding:22px;display:flex;flex-direction:column;gap:8px;min-height:100%}
+.home-card:hover{border-color:#EAE6DF;text-decoration:none}
+.home-kicker{margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#A4A194}
+.home-card h3{margin:0;font-size:19px;line-height:1.3;font-weight:800}
+.home-title{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.home-sub{margin:0;font-size:15px;line-height:1.5;color:#A4A194}
+.home-more{margin-top:auto;padding-top:6px;font-size:14px;font-weight:700}
+.home-news{margin-top:48px;padding:26px 28px;background:#242422;border:1px solid #3A3A36;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.home-news h2{margin:6px 0 0;font-size:22px;line-height:1.25;font-weight:800;max-width:640px}
+.home-news .btn{white-space:nowrap}
+.home-news .btn:hover{text-decoration:none}
+@media(max-width:720px){
+  .home{padding-top:36px;padding-bottom:56px}
+  .home-meta{margin-bottom:20px}
+  .home-section{margin-top:36px}
+  .home-head h2{font-size:22px}
+  .home-card{padding:18px}
+  .home-news{margin-top:36px;padding:20px}
+  .home-news .btn{width:100%;text-align:center}
+}
+@media(max-width:520px){
+  .home-search{flex-direction:column;align-items:stretch}
+  .home-search .btn{width:100%}
+}
+</style>
+<div class="wrap home">
+  <section class="home-hero">
     <p class="eyebrow">Câmara Municipal de Pinheiro, MA</p>
     <h1 class="hero">As leis de Pinheiro, em linguagem simples.</h1>
     <p class="lead">Veja o que está em vigor, o que está sendo discutido na Câmara e quem propôs cada coisa — só do município de Pinheiro.</p>
-    <form action="/normas/" method="get" style="display:flex;gap:12px;flex-wrap:wrap">
-      <label for="busca" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Buscar lei</label>
+    <p class="home-meta">{{ if $ultima }}Atualizado até {{ substr $ultima 8 2 }}/{{ substr $ultima 5 2 }}/{{ substr $ultima 0 4 }} · {{ end }}{{ len $normas }} normas · {{ len $props }} proposições · {{ len $sessoes }} sessões</p>
+    <form action="/normas/" method="get" class="home-search">
+      <label for="busca" class="sr-only">Buscar lei</label>
       <input id="busca" name="q" type="search" placeholder="Busque por assunto, número ou palavra-chave" class="search">
       <button type="submit" class="btn">Buscar</button>
     </form>
   </section>
 
-  <section style="padding:0 48px 16px">
-    <div class="grid grid-4">
-      <a class="card" href="/normas/">
-        <p style="margin:0;font-size:34px;font-weight:800;color:#A4A194">{{ len $normas }}</p>
-        <p style="margin:0;font-size:15px;color:#A4A194">normas cadastradas</p>
-      </a>
-      <a class="card" href="/proposicoes/">
-        <p style="margin:0;font-size:34px;font-weight:800;color:#A4A194">{{ len $props }}</p>
-        <p style="margin:0;font-size:15px;color:#A4A194">proposições apresentadas</p>
-      </a>
-      <a class="card" href="/vereadores/">
-        <p style="margin:0;font-size:34px;font-weight:800;color:#A4A194">{{ len $autores }}</p>
-        <p style="margin:0;font-size:15px;color:#A4A194">vereadores e autores</p>
-      </a>
-      <a class="card" href="/estatisticas/">
-        <p style="margin:0;font-size:34px;font-weight:800;color:#A4A194">{{ $aprovadas }}</p>
-        <p style="margin:0;font-size:15px;color:#A4A194">proposições aprovadas</p>
-      </a>
+  <section class="home-section">
+    <div class="home-head">
+      <h2>Últimas sessões</h2>
+      <a href="/sessoes/">Ver todas as {{ len $sessoes }} sessões →</a>
     </div>
-    <p style="margin:16px 0 0;font-size:14px"><a href="/estatisticas/" style="font-weight:700">Estatísticas e cruzamentos →</a> · <a href="/como-ler/" style="font-weight:700">Como ler uma lei →</a></p>
-  </section>
-
-  <section style="padding:24px 48px 16px">
-    <h2 style="margin:0 0 16px;font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#A4A194">Medidor de situação</h2>
-    <div class="meter">
-      <div style="flex:{{ len $vigente }};background:#EAE6DF"></div>
-      <div style="flex:{{ len $verificar }};background:#ACA194"></div>
-      <div style="flex:{{ len $expirado }};background:#7F877D"></div>
-      <div style="flex:{{ $outros }};background:#505650"></div>
-    </div>
-    <div class="legend">
-      <span><strong style="color:#EAE6DF">■</strong> Em vigor ({{ len $vigente }})</span>
-      <span><strong style="color:#ACA194">■</strong> A verificar ({{ len $verificar }})</span>
-      <span><strong style="color:#7F877D">■</strong> Prazo expirado ({{ len $expirado }})</span>
-      <span><strong style="color:#A4A194">■</strong> Outras situações ({{ $outros }})</span>
-    </div>
-  </section>
-
-  <section class="section">
-    <h2>Leis cadastradas</h2>
-    <p class="sub">As normas mais recentes da base, com situação e ementa.</p>
     <div class="grid grid-3">
-      {{ range first 3 $normas }}
-      <article class="card">
-        {{ $cls := "outro" }}{{ if eq .Params.situacao "vigente" }}{{ $cls = "vigente" }}{{ else if eq .Params.situacao "a_verificar" }}{{ $cls = "tramit" }}{{ else if eq .Params.situacao "prazo_expirado" }}{{ $cls = "tramit" }}{{ end }}
-        <span class="badge {{ $cls }}">{{ .Params.situacao_label }}</span>
-        <p style="margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#A4A194">{{ .Params.tipo_label }} · {{ .Params.numero }}</p>
-        <h3 style="margin:0;font-size:22px;font-weight:800">{{ .Title }}</h3>
-        <p style="margin:0;font-size:16px;line-height:1.55;color:#A4A194">{{ .Params.ementa }}</p>
-        <a href="{{ .RelPermalink }}" style="margin-top:auto;font-weight:700;font-size:16px">Ler a norma →</a>
-      </article>
+      {{ range first 3 $sessoes }}
+      {{ $d := .Params.data }}
+      <a class="home-card" href="{{ .RelPermalink }}">
+        <p class="home-kicker">{{ if ge (len $d) 10 }}{{ substr $d 8 2 }}/{{ substr $d 5 2 }}/{{ substr $d 0 4 }}{{ else }}{{ $d }}{{ end }}</p>
+        <h3>{{ .Title }}</h3>
+        <p class="home-sub">{{ .Params.n_presentes }} presentes · {{ .Params.n_pauta }} matérias na pauta · {{ .Params.n_votacoes }} votações</p>
+        <span class="home-more">Ver sessão →</span>
+      </a>
       {{ end }}
     </div>
-    <p style="margin:20px 0 0"><a href="/normas/" style="font-weight:700">Ver todas as {{ len $normas }} normas →</a></p>
   </section>
 
-  <section class="section">
-    <h2>Proposições recentes</h2>
-    <p class="sub">Indicações, moções, projetos e requerimentos apresentados na Câmara.</p>
+  <section class="home-section">
+    <div class="home-head">
+      <h2>Últimas normas</h2>
+      <a href="/normas/">Ver todas as {{ len $normas }} normas →</a>
+    </div>
     <div class="grid grid-3">
-      {{ range first 6 $props }}
-      <article class="card">
-        <p style="margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#A4A194">{{ .especie_rotulo }} · {{ .ano_label }}</p>
-        <h3 style="margin:0;font-size:20px;font-weight:800">{{ .identificacao }}</h3>
-        <p style="margin:0;font-size:15px;line-height:1.55;color:#A4A194"><span class="clamp2">{{ .ementa_limpa }}</span></p>
-        <p style="margin:0;font-size:14px;color:#A4A194">{{ if .autores_nomes }}{{ delimit (first 2 .autores_nomes) ", " }}{{ if gt .n_autores 2 }} +{{ sub .n_autores 2 }}{{ end }}{{ else }}Autoria não informada{{ end }}</p>
-        <a href="/proposicoes/{{ .slug }}/" style="margin-top:auto;font-weight:700;font-size:15px">Ver proposição →</a>
-      </article>
+      {{ range first 3 $normasRecentes }}
+      {{ $dn := .Params.data }}
+      <a class="home-card" href="{{ .RelPermalink }}">
+        <p class="home-kicker">{{ .Params.tipo_label }} {{ .Params.numero }}{{ if .Params.situacao_label }} · {{ .Params.situacao_label }}{{ end }}{{ if ge (len $dn) 10 }} · {{ substr $dn 8 2 }}/{{ substr $dn 5 2 }}/{{ substr $dn 0 4 }}{{ end }}</p>
+        <h3 class="home-title">{{ .Title }}</h3>
+        <span class="home-more">Ler a norma →</span>
+      </a>
       {{ end }}
     </div>
-    <p style="margin:20px 0 0"><a href="/proposicoes/" style="font-weight:700">Ver todas as {{ len $props }} proposições →</a></p>
   </section>
 
-  <section class="section">
-    <h2>Sessões recentes</h2>
-    <p class="sub">Presença dos vereadores, matérias na pauta e votações de cada sessão da Câmara.</p>
-    <div class="grid grid-3">
-      {{ range first 3 $camara.ultimas_sessoes }}
-      <article class="card">
-        <p style="margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#A4A194">{{ .tipo }} · {{ substr .data 8 2 }}/{{ substr .data 5 2 }}/{{ substr .data 0 4 }}</p>
-        <h3 style="margin:0;font-size:20px;font-weight:800">Sessão {{ .tipo }} {{ .numero }}/{{ substr .data 0 4 }}</h3>
-        <p style="margin:0;font-size:15px;color:#A4A194">{{ .presentes }} presentes · {{ .pauta }} matérias na pauta · {{ .votacoes }} votações</p>
-        <a href="/sessoes/{{ .slug }}/" style="margin-top:auto;font-weight:700;font-size:15px">Ver sessão →</a>
-      </article>
-      {{ end }}
+  <section class="home-news">
+    <div>
+      <p class="home-kicker">Newsletter</p>
+      <h2>Receba o resumo da Câmara toda sexta e o artigo a cada duas semanas</h2>
     </div>
-    <p style="margin:20px 0 0"><a href="/sessoes/" style="font-weight:700">Ver todas as {{ $camara.resumo.sessoes }} sessões →</a> · <a href="/votacoes/" style="font-weight:700">Votações e votos nominais →</a></p>
-  </section>
-
-  <section style="padding:40px 48px 72px">
-    <div class="callout">
-      <div>
-        <p class="eyebrow" style="color:#1C1C1A">Guia rápido</p>
-        <h2>O verbo diz o que a lei faz.</h2>
-        <p>“Criar”, “instituir” e “regulamentar” não são sinônimos. O verbo muda o efeito da norma — e ajuda a saber se ela cria algo, muda uma regra ou só faz um pedido.</p>
-        <a class="btn" href="/como-ler/">Entender os verbos com exemplos →</a>
-      </div>
-      <div class="mini-verbs">
-        {{ range first 3 .Site.Data.glossario }}
-        <div class="mini-verb">
-          <strong>{{ .verbo }}</strong>
-          {{ .definicao }}
-          {{ with .norma }}<a href="/normas/{{ .slug }}/" style="color:#1C1C1A;text-decoration:underline;font-weight:700">Ver exemplo: {{ .numero }}</a>{{ end }}
-        </div>
-        {{ end }}
-      </div>
-    </div>
+    <a class="btn" href="/newsletter/">Assinar de graça →</a>
   </section>
 </div>
 {{ end }}
