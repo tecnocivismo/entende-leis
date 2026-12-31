@@ -308,6 +308,28 @@ body.doc-mode .chip.active{background:#1C1C1A;color:#FFFFFF;border-color:#1C1C1A
 /* sumário toc gerado */
 body.doc-mode .doc-sidebar .toc-empty{color:#A4A194;font-style:italic;font-size:12px}
 @media(max-width:720px){body.doc-mode .doc-paper{padding:20px 16px}}
+@media(max-width:720px){
+  main [style*="padding:0 48px"],
+  main [style*="padding:72px 48px"],
+  main [style*="padding:24px 48px"],
+  main [style*="padding:40px 48px"]{padding-left:20px!important;padding-right:20px!important}
+  .grid-3,.data-grid,.esp-grid,.rowgrid,.rowhead{grid-template-columns:1fr}
+  .grid-4{grid-template-columns:1fr 1fr}
+  nav.site{gap:10px 16px;font-size:14px}
+  .filter-grid select,.filter-grid input,input.search{font-size:16px}
+  .content h1{font-size:32px}
+  .content p{font-size:16px}
+  body.doc-mode .content-documento{padding:16px 16px 48px;gap:18px}
+  body.doc-mode .doc-sidebar{position:static;max-height:260px}
+  body.doc-mode .texto-legal{padding:0;margin:0;border:0}
+  .texto-legal{padding:24px 18px}
+  .texto-legal p{font-size:17px;line-height:1.7}
+}
+@media(max-width:420px){
+  h1.hero{font-size:32px}
+  .pagehead h1{font-size:30px}
+  .profile-name{font-size:28px}
+}
 </style>
 </head>
 <body{{ if or (and (eq .Section "normas") (not .IsSection)) (and (eq .Section "proposicoes") (not .IsSection)) }} class="doc-mode"{{ end }}>
