@@ -5,7 +5,7 @@
   <h1>Sessões da Câmara</h1>
   <p class="lead">Presença, pauta e votações de cada sessão. Os dados vêm dos relatórios de sessão e foram ligados às proposições que já existem no site.</p>
   <div class="stats-strip">
-    <div class="stat"><span class="n">{{ $camara.resumo.sessoes }}</span><span class="l">sessões com página</span></div>
+    <div class="stat"><span class="n">{{ $camara.resumo.sessoes }}</span><span class="l">sessões</span></div>
     <div class="stat"><span class="n">{{ $camara.resumo.presencas }}</span><span class="l">presenças</span></div>
     <div class="stat"><span class="n">{{ $camara.resumo.votacoes }}</span><span class="l">votações</span></div>
     <div class="stat dark"><span class="n">{{ $camara.resumo.votos }}</span><span class="l">votos nominais</span></div>
@@ -13,11 +13,6 @@
 </div>
 
 <div style="padding:0 48px 72px;max-width:1200px">
-  {{ $semPagina := $camara.resumo.sessoes_sem_pagina | default 0 }}
-  {{ $coletadas := $camara.resumo.sessoes_coletadas | default $camara.resumo.sessoes }}
-  {{ if gt $semPagina 0 }}
-  <p class="notice">{{ $semPagina }} sessões não têm pauta nem votação registradas e ficaram fora do site (de {{ $coletadas }} coletadas).</p>
-  {{ end }}
   <div class="toolbar">
     <div class="filter-grid">
       <label>Tipo
