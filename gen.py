@@ -548,6 +548,11 @@ if CAMARA_OK:
     for r in q("SELECT sessao_id, cargo, vereador_id FROM cargo_mesa"):
         mesa_por_sessao[r["sessao_id"]][r["cargo"]] = r["vereador_id"]
 
+mesa_por_vereador = defaultdict(Counter)
+if CAMARA_OK:
+    for r in q("SELECT vereador_id, cargo FROM cargo_mesa"):
+        mesa_por_vereador[r["vereador_id"]][r["cargo"]] += 1
+
 pauta_por_sessao = defaultdict(list)
 if CAMARA_OK:
     for r in q("SELECT sessao_id, materia_id, secao FROM pauta_ocorrencia"):
@@ -676,6 +681,14 @@ for a in autores:
     a["votos_contra"] = sum(1 for _, voto in votos_set if voto == "Contra")
     a["abstencoes"] = sum(1 for _, voto in votos_set if voto == "Abstenção")
     a["partido_camara"] = next((partido_por_vereador[vid] for vid in vids if vid in partido_por_vereador), "")
+    mesa_counts = Counter()
+    for vid in vids:
+        for cargo, n in mesa_por_vereador.get(vid, {}).items():
+            mesa_counts[cargo] += n
+    a["mesa"] = [
+        {"cargo": k, "n": v}
+        for k, v in sorted(mesa_counts.items(), key=lambda x: (-x[1], x[0]))
+    ]
 
 # Dados derivados para as novas páginas
 sessoes_data = []
@@ -724,6 +737,9 @@ for s in sessoes_rows:
 
 sessoes_data.sort(key=lambda x: (x["data"], x["id"]), reverse=True)
 
+sessoes_sem_pagina = [s for s in sessoes_data if not (s["pauta"] or s["votacoes"])]
+sessoes_data = [s for s in sessoes_data if s["pauta"] or s["votacoes"]]
+
 slug_por_sessao = {s["id"]: s["slug"] for s in sessoes_data}
 for p in props:
     for item in p["sessoes"]:
@@ -745,6 +761,29 @@ for v in votacoes_rows:
     info["sessao"] = "%s %d/%s" % (s["tipo"], s["numero"], (s["data"] or "")[:4]) if s else ""
     votacoes_data.append(info)
 votacoes_data.sort(key=lambda x: (x.get("data") or "", x["id"]), reverse=True)
+
+ultima_sessao = sessoes_data[0] if sessoes_data else None
+decisoes_ultima_sessao = []
+if ultima_sessao:
+    for v in ultima_sessao["votacoes"]:
+        if v.get("resultado"):
+            decisoes_ultima_sessao.append({
+                "materia": v["materia"],
+                "resultado": v["resultado"],
+                "fase": v.get("fase") or "",
+                "favor": v["favor"],
+                "contra": v["contra"],
+                "abstencoes": v["abstencoes"],
+                "proposicao_slug": v.get("proposicao_slug") or "",
+            })
+
+ultima_coleta = ""
+try:
+    linha_coleta = q("SELECT MAX(data_ingestao) AS d FROM fontes")
+    if linha_coleta and linha_coleta[0]["d"]:
+        ultima_coleta = linha_coleta[0]["d"]
+except Exception:
+    ultima_coleta = ""
 
 # Agregados para a home e as estatísticas
 presenca_partido = defaultdict(lambda: {"soma": 0, "n": 0, "presencas": 0})
@@ -807,7 +846,9 @@ destinatarios_top = [
 camara_data = {
     "resumo": {
         "sessoes": len(sessoes_data),
-        "presencas": sum(len(s["presentes"]) for s in sessoes_data),
+        "sessoes_coletadas": len(sessoes_rows),
+        "sessoes_sem_pagina": len(sessoes_sem_pagina),
+        "presencas": sum(len(s["presentes"]) for s in sessoes_data + sessoes_sem_pagina),
         "materias": len(materias_rows),
         "votacoes": len(votacoes_data),
         "votos": sum(len(v["nominal"]) for v in votacoes_data),
@@ -815,6 +856,8 @@ camara_data = {
         "periodo_inicio": sessoes_data[-1]["data"] if sessoes_data else "",
         "periodo_fim": sessoes_data[0]["data"] if sessoes_data else "",
     },
+    "ultima_coleta": ultima_coleta,
+    "decisoes_ultima_sessao": decisoes_ultima_sessao,
     "ultimas_sessoes": [
         {"slug": s["slug"], "data": s["data"], "tipo": s["tipo"], "numero": s["numero"],
          "presentes": len(s["presentes"]), "pauta": len(s["pauta"]), "votacoes": len(s["votacoes"])}
@@ -863,6 +906,8 @@ TEXTOS_DIR = os.path.join(BASE, "textos")
 
 def texto_legal(secao, slug):
     caminho = os.path.join(TEXTOS_DIR, secao, slug + ".html")
+    if not os.path.exists(caminho):
+        return ""
     with open(caminho, encoding="utf-8") as f:
         return f.read().strip()
 
@@ -1017,6 +1062,9 @@ for n in normas_rows:
         "SELECT * FROM dispositivos WHERE norma_id=? ORDER BY ordem, id", nid
     )
     arquivo_pdf = n["arquivo_pdf"] if "arquivo_pdf" in n.keys() else None
+    fragmento_n = texto_legal("normas", s)
+    tem_texto_n = texto_disponivel(fragmento_n)
+    sem_pagina_n = not (tem_texto_n or bool(arquivo_pdf))
     normas_list.append({
         "id": nid,
         "slug": s,
@@ -1038,6 +1086,8 @@ for n in normas_rows:
         "fonte_arquivo": (fonte or {}).get("arquivo", ""),
         "pdf_url": "%s/%s" % (PDF_BASE, arquivo_pdf) if arquivo_pdf else "",
         "texto_disponivel": n["texto_disponivel"],
+        "tem_texto": tem_texto_n,
+        "sem_pagina": sem_pagina_n,
         "og_image": "/og/site.jpg",
     })
 
@@ -1078,6 +1128,10 @@ for n in normas_rows:
         })
     alts = [dict(r) for r in q("SELECT * FROM alteracoes WHERE norma_id=? ORDER BY rotulo, paragrafo", nid)]
     arquivo_pdf = n["arquivo_pdf"] if "arquivo_pdf" in n.keys() else None
+    fragmento = texto_legal("normas", s)
+    tem_texto = texto_disponivel(fragmento)
+    if not tem_texto and not arquivo_pdf:
+        continue
 
     titulo_pagina = ementa if ementa else nid
 
@@ -1106,14 +1160,26 @@ for n in normas_rows:
     lines.append("**%s**" % (ementa if ementa else nid))
     lines.append("")
     if arquivo_pdf:
-        lines.append("**Documento original:** [ver PDF](%s/%s)" % (PDF_BASE, arquivo_pdf))
+        lines.append('**PDF oficial:** <a href="%s/%s" target="_blank" rel="noopener">abrir PDF ↗</a>' % (PDF_BASE, html.escape(arquivo_pdf)))
         lines.append("")
     if obs:
         lines.append("> %s" % obs)
         lines.append("")
 
-    fragmento = texto_legal("normas", s)
-    lines.append(fragmento)
+    if tem_texto:
+        if len(dsps) >= 10 and "sumario-legislativo" not in fragmento:
+            itens_sum = []
+            for d in dsps:
+                rot = md_text(d["rotulo"]) or ("Art. %d" % d["ordem"])
+                itens_sum.append('<li><a href="#disp-%d">%s</a></li>' % (d["id"], html.escape(rot)))
+            fragmento = (
+                '<nav class="sumario-legislativo" aria-label="Índice da norma">'
+                '<details><summary>Índice de artigos e dispositivos</summary><ol>'
+                + "".join(itens_sum) + "</ol></details></nav>\n" + fragmento
+            )
+        lines.append(fragmento)
+    else:
+        lines.append('<p class="texto-indisponivel">Texto integral ainda não está disponível neste acervo. Consulte o PDF oficial.</p>')
     lines.append("")
 
     if rels:
@@ -1403,7 +1469,11 @@ for s in sessoes_data:
             if v["nominal"]:
                 lines.append('<div class="chips">')
                 for x in v["nominal"]:
-                    lines.append('<span class="chip">%s: %s</span>' % (html.escape(x["nome"]), html.escape(x["voto"])))
+                    slug_v = x.get("slug") or ""
+                    if slug_v:
+                        lines.append('<a class="chip" href="/vereadores/%s/">%s: %s</a>' % (slug_v, html.escape(x["nome"]), html.escape(x["voto"])))
+                    else:
+                        lines.append('<span class="chip">%s: %s</span>' % (html.escape(x["nome"]), html.escape(x["voto"])))
                 lines.append('</div>')
             lines.append('</div>')
     else:
