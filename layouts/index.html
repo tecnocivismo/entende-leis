@@ -1,8 +1,8 @@
 {{ define "main" }}
 {{ $normas := where .Site.RegularPages "Section" "normas" }}
-{{ $normasRecentes := sort $normas "Params.data" "desc" }}
 {{ $sessoes := sort (where .Site.RegularPages "Section" "sessoes") "Params.data" "desc" }}
 {{ $props := .Site.Data.proposicoes }}
+{{ $normasRecentes := .Site.Data.legislacao.normas }}
 {{ $ultima := "" }}
 {{ if gt (len $sessoes) 0 }}{{ $ultima = (index $sessoes 0).Params.data }}{{ end }}
 <style>
@@ -79,10 +79,10 @@
     </div>
     <div class="grid grid-3">
       {{ range first 3 $normasRecentes }}
-      {{ $dn := .Params.data }}
-      <a class="home-card" href="{{ .RelPermalink }}">
-        <p class="home-kicker">{{ .Params.tipo_label }} {{ .Params.numero }}{{ if .Params.situacao_label }} · {{ .Params.situacao_label }}{{ end }}{{ if ge (len $dn) 10 }} · {{ substr $dn 8 2 }}/{{ substr $dn 5 2 }}/{{ substr $dn 0 4 }}{{ end }}</p>
-        <h3 class="home-title">{{ .Title }}</h3>
+      {{ $dn := .data }}
+      <a class="home-card" href="/normas/{{ .slug }}/">
+        <p class="home-kicker">{{ .tipo_label }} {{ .numero }}{{ if .situacao_label }} · {{ .situacao_label }}{{ end }}{{ if ge (len $dn) 10 }} · {{ substr $dn 8 2 }}/{{ substr $dn 5 2 }}/{{ substr $dn 0 4 }}{{ end }}</p>
+        <h3 class="home-title">{{ .ementa }}</h3>
         <span class="home-more">Ler a norma →</span>
       </a>
       {{ end }}
