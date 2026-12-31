@@ -16,7 +16,8 @@
   <a href="https://leis.tecnocivismo.com.br/sessoes/">Sessões</a> ·
   <a href="https://leis.tecnocivismo.com.br/votacoes/">Votações</a> ·
   <a href="https://leis.tecnocivismo.com.br/vereadores/">Vereadores</a> ·
-  <a href="https://leis.tecnocivismo.com.br/estatisticas/">Estatísticas</a>
+  <a href="https://leis.tecnocivismo.com.br/estatisticas/">Estatísticas</a> ·
+  <a href="https://leis.tecnocivismo.com.br/newsletter/">Newsletter</a>
 </p>
 
 <p align="center">
@@ -44,6 +45,7 @@
 | [Vereadores](https://leis.tecnocivismo.com.br/vereadores/) | Perfil, mandatos, produção legislativa, presença e votos |
 | [Estatísticas](https://leis.tecnocivismo.com.br/estatisticas/) | Cruzamentos por tipo, ano, autor, partido, tema e resultado |
 | [Como ler](https://leis.tecnocivismo.com.br/como-ler/) | Glossário e explicação dos verbos e expressões do processo legislativo |
+| [Newsletter](https://leis.tecnocivismo.com.br/newsletter/) | Assinatura por e-mail: resumo semanal da Câmara e artigo a cada duas semanas |
 
 ## Números do acervo
 
@@ -146,6 +148,8 @@ Para executar as regressões de segurança da busca e dos links derivados de dad
 node --test tests/security.test.cjs
 ```
 
+Para a interface da newsletter, o teste da função fica em `tests/newsletter.test.cjs` (`node --test tests/newsletter.test.cjs`).
+
 O `gen.py` reescreve as páginas geradas em `content/`, os JSONs em `data/` e as cópias públicas em `static/dados/`. Rode-o sempre que o banco mudar.
 
 Para gerar apenas o site, sem regenerar o banco:
@@ -160,7 +164,7 @@ O repositório está conectado ao Cloudflare Pages; conforme a configuração do
 alterações que chegam à `main` podem iniciar a publicação em
 <https://leis.tecnocivismo.com.br/>. Trabalhe em uma branch, rode testes e build, revise
 o diff e abra um pull request; não use push direto à `main` como fluxo de manutenção.
-O Pages também executa as funções em `functions/api/`, que usam o D1 compartilhado.
+O Pages também executa as funções em `functions/api/`, que usam o D1 compartilhado. A inscrição da newsletter usa `/api/newsletter`, que grava o e-mail na lista "General" do Resend com a chave guardada no segredo `RESEND_API_KEY` do projeto no Pages (nunca no repositório).
 O site não usa Git LFS nem depende do VPS. Veja [Como atualizar](docs/COMO-ATUALIZAR.md)
 e [Arquitetura](docs/ARQUITETURA.md) antes de alterar dados, bindings ou publicação.
 
