@@ -50,6 +50,11 @@
   function el(tag, cls, txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!==undefined) e.textContent=txt; return e; }
   function norm(s){ return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
   function dataBR(d){ return d ? d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4) : ''; }
+  function verHref(slug){
+    if(!slug) return '';
+    if(LeisSearch.slugPermitido && !LeisSearch.slugPermitido(slug)) return '';
+    return '/vereadores/' + slug + '/';
+  }
 
   function renderDetalhe(v){
     detalhe.innerHTML = '';
@@ -65,7 +70,9 @@
     if(v.nominal && v.nominal.length){
       var chips = el('div','chips');
       v.nominal.forEach(function(x){
-        var c = el('span','chip' + (x.voto === 'A Favor' ? ' active' : ''), x.nome + ': ' + x.voto);
+        var href = verHref(x.slug);
+        var c = el(href ? 'a' : 'span','chip' + (x.voto === 'A Favor' ? ' active' : ''), x.nome + ': ' + x.voto);
+        if(href) c.href = href;
         chips.appendChild(c);
       });
       detalhe.appendChild(chips);

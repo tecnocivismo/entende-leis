@@ -4,12 +4,10 @@
   <aside class="doc-sidebar">
     <h4>Sumário</h4>
     <ul id="doc-toc"></ul>
+    <p style="margin-top:12px;font-size:12px"><a href="/normas/ano/" style="color:#505650;font-weight:600">Normas por ano</a><br><a href="/normas/tipo/" style="color:#505650;font-weight:600">Normas por tipo</a></p>
   </aside>
   <div class="doc-paper">
     {{ .Content }}
-    {{ with .Params.pdf_url }}
-    <p style="margin-top:24px;font-size:13px;color:#A4A194"><a href="{{ . }}" target="_blank" rel="noopener" style="color:#505650;font-weight:700">Documento original (PDF) ↗</a></p>
-    {{ end }}
   </div>
 </div>
 <script>
