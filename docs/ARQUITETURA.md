@@ -120,12 +120,12 @@ https://pub-3eda2201bb394590866d3cf4542e982c.r2.dev/relatorios/relatorio_N.pdf
 
 ## Texto integral das leis e proposições
 
-Desde a migração de dezembro de 2026, o texto integral não fica mais no SQLite. Ele é exportado em arquivos HTML separados em `textos/normas/<slug>.html` e `textos/proposicoes/<slug>.html` pelos scripts `scripts/exportar_textos_html.py` (exportação a partir do banco) e `scripts/limpar_textos_db.py` (limpeza do banco, com backup em `db/*.pre-texto`).
+O **D1 `pinheiro-dados` é a fonte única da verdade do texto integral**. Os textos ficam em `dispositivo_partes.texto` (caput, parágrafos, incisos e alíneas), em `dispositivos.texto` (texto consolidado do dispositivo) e em `normas.texto_integral` (texto integral consolidado das normas). As proposições sem dispositivos têm o seu texto narrativo em `proposicao_textos.texto` (ligada a `proposicoes.id`). O campo `normas.texto_disponivel` fica 1 quando há texto.
 
-- O `gen.py` lê esses HTMLs e os inclui nas páginas do site.
-- O SQLite mantém metadados, relações, situação, referências e as classificações (tema, objeto, local, classe) usadas pela página e pelas estatísticas.
+- Os arquivos `textos/normas/<slug>.html` e `textos/proposicoes/<slug>.html` são **saída gerada a partir do D1** e nunca devem ser editados à mão. O `gen.py` lê esses HTMLs gerados e os inclui nas páginas do site; o HTML continua servido para reduzir leituras ao D1.
+- Fluxo de atualização: exportar o D1 (`wrangler d1 export pinheiro-dados --remote --output=...` ou a API de exportação do D1), reconstruir o dump local a partir dele e rodar `scripts/exportar_textos_html.py` (que lê o dump) e `gen.py`. Não manter texto integral em duplicidade entre HTML editado à mão e D1.
 - A busca online usa `/api/busca`, uma Cloudflare Pages Function que consulta `dispositivo_partes`, `dispositivos` e `normas` no D1 pelo binding `DB`; ela substitui a leitura do antigo `/dados/busca.json` de 1,6 MB.
-- O SQLite versionado e o D1 operacional são fontes separadas; não presuma sincronização automática. Reconcilie período, totais e conteúdo antes de atualizar dados ou indicadores.
+- O SQLite versionado mantém metadados, relações, situação, referências e as classificações (tema, objeto, local, classe) usadas pela página e pelas estatísticas; o texto vem do D1 (ou de um dump gerado dele). Reconcilie período, totais e conteúdo antes de atualizar dados ou indicadores.
 - Transcrições pendentes de revisão (ex.: Plano Diretor) ficam em `textos/revisao/` e não entram no site.
 
 ## Build e publicação
@@ -136,7 +136,7 @@ checkout do build.
 
 ## Decisões de arquitetura
 
-- **Banco único**: o site usa um só SQLite, inclusive para sessões e votações.
+- **Banco único**: o D1 `pinheiro-dados` é a fonte única dos dados e do texto integral; o SQLite local é um dump de trabalho para o gerador.
 - **PDF fora do Git**: o repositório guarda apenas dados e código; o acervo documental fica no R2.
 - **Sem LFS**: não há dependência de Git LFS no build.
 - **Sem servidor persistente**: páginas e filtros locais são estáticos, enquanto consultas que dependem de D1 rodam como Cloudflare Pages Functions.
